@@ -1,0 +1,1722 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>幽光塔羅 · Lumo Tarot · v2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Cormorant+Unicase:wght@300;400;500;600&family=Noto+Serif+TC:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #f4ecd8;
+    --ink-dim: #b8a888;
+    --ink-faint: #6e6149;
+    --bg: #0a0a0d;
+    --bg-warm: #14110c;
+    --gold: #d4af6a;
+    --gold-bright: #e8c879;
+    --crimson: #8b2e3c;
+    --shadow: rgba(0,0,0,0.6);
+    --paper: #1c1814;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    overflow-x: hidden;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Noto Serif TC', 'Cormorant Garamond', serif;
+    font-weight: 300;
+    line-height: 1.6;
+    overflow-y: auto;
+    cursor: default;
+    position: relative;
+  }
+
+  /* 紙紋與星光底層 */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      radial-gradient(circle at 20% 30%, rgba(212,175,106,0.04) 0%, transparent 40%),
+      radial-gradient(circle at 80% 70%, rgba(139,46,60,0.05) 0%, transparent 50%),
+      radial-gradient(circle at 50% 50%, rgba(232,200,121,0.02) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      radial-gradient(1px 1px at 20px 30px, rgba(244,236,216,0.4), transparent),
+      radial-gradient(1px 1px at 60px 70px, rgba(244,236,216,0.3), transparent),
+      radial-gradient(1px 1px at 50px 160px, rgba(244,236,216,0.5), transparent),
+      radial-gradient(1px 1px at 130px 80px, rgba(244,236,216,0.2), transparent),
+      radial-gradient(1px 1px at 90px 200px, rgba(244,236,216,0.4), transparent);
+    background-size: 200px 250px;
+    background-repeat: repeat;
+    opacity: 0.3;
+    pointer-events: none;
+    z-index: 0;
+    animation: twinkle 8s ease-in-out infinite;
+  }
+
+  @keyframes twinkle {
+    0%, 100% { opacity: 0.2; }
+    50% { opacity: 0.4; }
+  }
+
+  /* === 通用元素 === */
+  .display {
+    font-family: 'Cormorant Unicase', 'Cormorant Garamond', serif;
+    font-weight: 400;
+    letter-spacing: 0.08em;
+  }
+
+  .label {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-weight: 300;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    font-size: 0.75rem;
+    color: var(--gold);
+    opacity: 0.8;
+  }
+
+  .divider {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    color: var(--gold);
+    opacity: 0.5;
+    font-size: 0.7rem;
+    letter-spacing: 0.3em;
+  }
+  .divider::before, .divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(to right, transparent, var(--gold), transparent);
+  }
+
+  button {
+    font-family: inherit;
+    cursor: pointer;
+    border: none;
+    background: none;
+    color: inherit;
+  }
+
+  /* === Stage 系統 === */
+  .stage {
+    position: absolute;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    z-index: 2;
+    opacity: 0;
+    transition: opacity 0.8s ease;
+  }
+  .stage.active {
+    display: flex;
+    opacity: 1;
+  }
+  .stage.results-stage {
+    position: relative;
+    min-height: 100vh;
+    overflow-y: auto;
+  }
+
+  /* === 頂部品牌條 === */
+  .brand-bar {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    padding: 1.5rem 2.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 100;
+    pointer-events: none;
+  }
+  .brand {
+    font-family: 'Cormorant Unicase', serif;
+    font-size: 1rem;
+    letter-spacing: 0.4em;
+    color: var(--gold);
+    pointer-events: auto;
+  }
+  .brand-zh {
+    font-family: 'Noto Serif TC', serif;
+    font-size: 0.8rem;
+    letter-spacing: 0.5em;
+    color: var(--ink-dim);
+    pointer-events: auto;
+  }
+
+  /* === ONBOARDING / 首頁 === */
+  #stage-onboarding {
+    text-align: center;
+  }
+  .onboarding-eyebrow {
+    margin-bottom: 2rem;
+    animation: fadeUp 1.2s ease-out;
+  }
+  .onboarding-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 300;
+    font-size: clamp(3rem, 8vw, 6rem);
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    margin-bottom: 1.5rem;
+    color: var(--ink);
+    animation: fadeUp 1.4s ease-out 0.2s both;
+  }
+  .onboarding-title .accent {
+    font-style: italic;
+    color: var(--gold-bright);
+    font-weight: 400;
+  }
+  .onboarding-sub {
+    max-width: 540px;
+    font-size: 1.05rem;
+    color: var(--ink-dim);
+    margin-bottom: 3.5rem;
+    line-height: 1.8;
+    animation: fadeUp 1.4s ease-out 0.4s both;
+  }
+
+  .start-btn {
+    position: relative;
+    padding: 1.2rem 4rem;
+    font-family: 'Cormorant Unicase', serif;
+    font-size: 0.95rem;
+    letter-spacing: 0.4em;
+    color: var(--gold-bright);
+    border: 1px solid var(--gold);
+    background: transparent;
+    overflow: hidden;
+    transition: all 0.5s ease;
+    animation: fadeUp 1.4s ease-out 0.6s both;
+  }
+  .start-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--gold);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.6s cubic-bezier(0.7, 0, 0.3, 1);
+    z-index: -1;
+  }
+  .start-btn:hover {
+    color: var(--bg);
+    letter-spacing: 0.5em;
+  }
+  .start-btn:hover::before {
+    transform: scaleX(1);
+  }
+
+  .ornament {
+    margin: 2rem 0;
+    color: var(--gold);
+    opacity: 0.6;
+    font-size: 1.2rem;
+    letter-spacing: 1em;
+    animation: fadeUp 1.4s ease-out 0.8s both;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* === 方案選擇 === */
+  #stage-plans {
+    flex-direction: column;
+    gap: 3rem;
+  }
+  .plans-header {
+    text-align: center;
+    margin-bottom: 1rem;
+  }
+  .plans-header .label { margin-bottom: 1rem; }
+  .plans-header h2 {
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 300;
+    font-size: 2.5rem;
+    letter-spacing: 0.05em;
+  }
+
+  .plans-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+    width: min(70vw, 1100px);
+    height: 70vh;
+    max-height: 600px;
+  }
+
+  .plan-card {
+    position: relative;
+    border: 1px solid rgba(212,175,106,0.3);
+    padding: 3rem 2.5rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    background: linear-gradient(135deg, rgba(28,24,20,0.6), rgba(10,10,13,0.4));
+    transition: all 0.6s cubic-bezier(0.7, 0, 0.3, 1);
+    overflow: hidden;
+  }
+  .plan-card.available {
+    cursor: pointer;
+  }
+  .plan-card.available:hover {
+    border-color: var(--gold);
+    transform: translateY(-4px);
+    box-shadow: 0 20px 50px var(--shadow), 0 0 60px rgba(212,175,106,0.1);
+  }
+  .plan-card.available::after {
+    content: '';
+    position: absolute;
+    top: 1rem; left: 1rem; right: 1rem; bottom: 1rem;
+    border: 1px solid rgba(212,175,106,0.15);
+    pointer-events: none;
+    transition: all 0.6s ease;
+  }
+  .plan-card.available:hover::after {
+    border-color: rgba(212,175,106,0.4);
+    inset: 0.5rem;
+  }
+
+  .plan-card.upcoming {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  .plan-card.upcoming::before {
+    content: 'COMING';
+    position: absolute;
+    top: 2rem;
+    right: 2rem;
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    letter-spacing: 0.3em;
+    font-size: 0.7rem;
+    color: var(--crimson);
+    border: 1px solid var(--crimson);
+    padding: 0.3rem 0.8rem;
+  }
+
+  .plan-num {
+    font-family: 'Cormorant Unicase', serif;
+    font-size: 0.8rem;
+    letter-spacing: 0.4em;
+    color: var(--gold);
+    margin-bottom: 1.5rem;
+  }
+  .plan-icon {
+    font-size: 3rem;
+    color: var(--gold);
+    margin: 1rem 0 2rem;
+    line-height: 1;
+  }
+  .plan-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 300;
+    font-size: 2.2rem;
+    line-height: 1.1;
+    margin-bottom: 0.5rem;
+  }
+  .plan-title .it {
+    font-style: italic;
+    color: var(--gold-bright);
+  }
+  .plan-title-zh {
+    font-family: 'Noto Serif TC', serif;
+    font-size: 1rem;
+    color: var(--ink-dim);
+    letter-spacing: 0.3em;
+    margin-bottom: 2rem;
+  }
+  .plan-desc {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1rem;
+    color: var(--ink-dim);
+    line-height: 1.7;
+    margin-bottom: 2rem;
+    font-style: italic;
+  }
+  .plan-meta {
+    display: flex;
+    gap: 1.5rem;
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    color: var(--ink-faint);
+    text-transform: uppercase;
+  }
+
+  /* === 牌陣選擇 === */
+  #stage-spreads {
+    flex-direction: column;
+  }
+  .spreads-header {
+    text-align: center;
+    margin-bottom: 3rem;
+  }
+  .spreads-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2rem;
+    max-width: 1000px;
+    width: 100%;
+  }
+  .spread-card {
+    position: relative;
+    padding: 2.5rem 1.5rem;
+    border: 1px solid rgba(212,175,106,0.2);
+    text-align: center;
+    transition: all 0.5s ease;
+    background: rgba(28,24,20,0.4);
+  }
+  .spread-card.available { cursor: pointer; }
+  .spread-card.available:hover {
+    border-color: var(--gold);
+    background: rgba(28,24,20,0.7);
+    transform: translateY(-3px);
+  }
+  .spread-card.disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .spread-card.disabled::after {
+    content: '即將開放';
+    display: block;
+    margin-top: 1rem;
+    font-size: 0.7rem;
+    letter-spacing: 0.3em;
+    color: var(--crimson);
+  }
+
+  .spread-visual {
+    height: 80px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    margin-bottom: 1.5rem;
+  }
+  .spread-mini {
+    width: 18px;
+    height: 28px;
+    border: 1px solid var(--gold);
+    background: rgba(20,17,12,0.6);
+    border-radius: 1px;
+  }
+  .spread-mini.large { width: 26px; height: 40px; }
+
+  .spread-name {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.4rem;
+    font-style: italic;
+    color: var(--ink);
+    margin-bottom: 0.3rem;
+  }
+  .spread-name-zh {
+    font-family: 'Noto Serif TC', serif;
+    font-size: 0.95rem;
+    color: var(--ink-dim);
+    letter-spacing: 0.2em;
+    margin-bottom: 1rem;
+  }
+  .spread-desc {
+    font-size: 0.85rem;
+    color: var(--ink-faint);
+    line-height: 1.6;
+  }
+
+  /* === 問題類別 === */
+  #stage-question {
+    flex-direction: column;
+  }
+  .question-header {
+    text-align: center;
+    margin-bottom: 3rem;
+  }
+  .question-header h2 {
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 300;
+    font-size: 2.3rem;
+    margin-top: 1rem;
+  }
+  .question-header h2 em {
+    color: var(--gold-bright);
+  }
+  .questions-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1.5rem;
+    max-width: 900px;
+    width: 100%;
+  }
+  .question-card {
+    position: relative;
+    padding: 2.5rem 1rem;
+    border: 1px solid rgba(212,175,106,0.25);
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.5s ease;
+    background: rgba(28,24,20,0.3);
+  }
+  .question-card:hover {
+    border-color: var(--gold);
+    background: rgba(28,24,20,0.7);
+    transform: translateY(-3px);
+  }
+  .question-symbol {
+    font-family: 'Cormorant Unicase', serif;
+    font-size: 2.2rem;
+    color: var(--gold);
+    margin-bottom: 1rem;
+    display: block;
+  }
+  .question-name {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: 1.2rem;
+    color: var(--ink);
+    margin-bottom: 0.3rem;
+  }
+  .question-zh {
+    font-family: 'Noto Serif TC', serif;
+    font-size: 0.95rem;
+    color: var(--ink-dim);
+    letter-spacing: 0.3em;
+  }
+
+  /* === 洗牌階段 === */
+  #stage-shuffle {
+    flex-direction: column;
+    gap: 3rem;
+  }
+  .shuffle-text {
+    text-align: center;
+    max-width: 500px;
+  }
+  .shuffle-text h2 {
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 300;
+    font-size: 2rem;
+    margin: 1rem 0;
+    font-style: italic;
+  }
+  .shuffle-text p {
+    color: var(--ink-dim);
+    font-size: 0.95rem;
+    line-height: 1.8;
+  }
+
+  .shuffle-stage {
+    position: relative;
+    width: 300px;
+    height: 360px;
+    perspective: 1200px;
+  }
+  .shuffle-card {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 140px;
+    height: 220px;
+    margin: -110px 0 0 -70px;
+    border-radius: 6px;
+    background:
+      linear-gradient(135deg, #1a1612 0%, #2a2218 50%, #1a1612 100%);
+    border: 1px solid var(--gold);
+    box-shadow: 0 8px 24px var(--shadow);
+    transform-style: preserve-3d;
+    transition: transform 0.6s cubic-bezier(0.7, 0, 0.3, 1);
+  }
+  .shuffle-card::before {
+    content: '';
+    position: absolute;
+    inset: 6px;
+    border: 1px solid rgba(212,175,106,0.3);
+    border-radius: 3px;
+  }
+  .shuffle-card::after {
+    content: '✦';
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    color: var(--gold);
+    font-size: 2rem;
+    opacity: 0.6;
+  }
+
+  .shuffling .shuffle-card {
+    animation: shuffleAnim 0.8s ease-in-out infinite;
+  }
+  .shuffle-card:nth-child(1) { animation-delay: 0s; }
+  .shuffle-card:nth-child(2) { animation-delay: 0.1s; }
+  .shuffle-card:nth-child(3) { animation-delay: 0.2s; }
+  .shuffle-card:nth-child(4) { animation-delay: 0.3s; }
+  .shuffle-card:nth-child(5) { animation-delay: 0.4s; }
+  .shuffle-card:nth-child(6) { animation-delay: 0.5s; }
+  .shuffle-card:nth-child(7) { animation-delay: 0.6s; }
+
+  @keyframes shuffleAnim {
+    0%, 100% {
+      transform: translateX(0) rotateZ(0deg) rotateY(0deg);
+    }
+    25% {
+      transform: translateX(-80px) rotateZ(-12deg) rotateY(15deg);
+    }
+    50% {
+      transform: translateX(0) rotateZ(0deg) rotateY(180deg);
+    }
+    75% {
+      transform: translateX(80px) rotateZ(12deg) rotateY(15deg);
+    }
+  }
+
+  /* === 抽牌階段 === */
+  #stage-draw {
+    flex-direction: column;
+    gap: 3rem;
+  }
+  .draw-instruction {
+    text-align: center;
+  }
+  .draw-instruction h2 {
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 300;
+    font-size: 2rem;
+    margin-top: 1rem;
+    font-style: italic;
+  }
+  .draw-instruction p {
+    color: var(--ink-dim);
+    margin-top: 1rem;
+    font-size: 0.95rem;
+  }
+
+  .deck-fan {
+    position: relative;
+    width: 600px;
+    height: 360px;
+    perspective: 1400px;
+    margin-top: 4rem;
+  }
+  .draw-card {
+    position: absolute;
+    bottom: 30px;
+    left: 50%;
+    margin-left: -55px;
+    width: 110px;
+    height: 175px;
+    cursor: pointer;
+    transform-origin: bottom center;
+    transform-style: preserve-3d;
+    transition:
+      transform 0.55s cubic-bezier(0.32, 0.72, 0.24, 1.02),
+      opacity 0.5s ease,
+      filter 0.5s ease;
+  }
+  .draw-card-back,
+  .draw-card-face {
+    position: absolute;
+    inset: 0;
+    border-radius: 6px;
+    border: 1px solid var(--gold);
+    box-shadow: 0 6px 20px var(--shadow);
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    overflow: hidden;
+  }
+  .draw-card-back {
+    background: linear-gradient(135deg, #1a1612 0%, #2a2218 50%, #1a1612 100%);
+  }
+  .draw-card-back::before {
+    content: '';
+    position: absolute;
+    inset: 5px;
+    border: 1px solid rgba(212,175,106,0.3);
+    border-radius: 3px;
+  }
+  .draw-card-back::after {
+    content: '✦';
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    color: var(--gold);
+    font-size: 1.6rem;
+    opacity: 0.5;
+  }
+  .draw-card-face {
+    transform: rotateY(180deg);
+    background:
+      url('moon-thoth.jpg') center/cover no-repeat,
+      radial-gradient(circle at 50% 18%, rgba(232,200,121,0.55) 0%, rgba(212,175,106,0.2) 8%, transparent 16%),
+      radial-gradient(ellipse at 22% 52%, rgba(15,10,5,0.95) 0%, rgba(15,10,5,0.65) 12%, transparent 24%),
+      radial-gradient(ellipse at 78% 52%, rgba(15,10,5,0.95) 0%, rgba(15,10,5,0.65) 12%, transparent 24%),
+      radial-gradient(ellipse at 50% 92%, rgba(80,30,90,0.75) 0%, rgba(40,15,55,0.9) 28%, transparent 55%),
+      linear-gradient(180deg, #0e1024 0%, #1a0d28 35%, #2a1340 70%, #100618 100%);
+  }
+  .draw-card-face::before {
+    content: '';
+    position: absolute;
+    inset: 4px;
+    border: 1px solid rgba(212,175,106,0.6);
+    border-radius: 3px;
+    pointer-events: none;
+  }
+
+  /* mouseover: 在牌堆中時，輕微上浮 */
+  .deck-fan:not(.has-selection) .draw-card:hover {
+    transform: var(--rotate) translateY(-18px);
+    z-index: 60;
+    filter: drop-shadow(0 12px 22px rgba(0,0,0,0.7))
+            drop-shadow(0 0 22px rgba(212,175,106,0.25));
+  }
+
+  /* 牌堆鎖定後，未被選中的牌淡出退到背景 */
+  .deck-fan.has-selection .draw-card:not(.is-drawing) {
+    opacity: 0.12;
+    filter: blur(3px);
+    pointer-events: none;
+    transition:
+      transform 0.7s ease,
+      opacity 0.6s ease 0.1s,
+      filter 0.6s ease 0.1s;
+  }
+
+  /* 被抽出的那張牌 */
+  .draw-card.is-drawing {
+    z-index: 200;
+    transition:
+      transform 1s cubic-bezier(0.5, 0, 0.2, 1),
+      filter 0.6s ease;
+    filter: drop-shadow(0 30px 60px rgba(0,0,0,0.8))
+            drop-shadow(0 0 60px rgba(212,175,106,0.35));
+  }
+  .draw-card.is-drawing.flipping {
+    transition:
+      transform 1.1s cubic-bezier(0.5, 0, 0.2, 1),
+      filter 0.8s ease;
+    filter: drop-shadow(0 40px 80px rgba(0,0,0,0.85))
+            drop-shadow(0 0 90px rgba(232,200,121,0.55));
+  }
+
+  /* === 結果 / 翻牌階段 === */
+  #stage-result {
+    align-items: stretch;
+    padding: 5rem 3rem 3rem;
+  }
+  .result-wrap {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4rem;
+    width: 100%;
+    max-width: 1300px;
+    margin: 0 auto;
+    align-items: start;
+  }
+
+  .result-card-area {
+    position: sticky;
+    top: 6rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.5rem;
+  }
+
+  .revealed-card {
+    position: relative;
+    width: 280px;
+    height: 460px;
+    border-radius: 8px;
+    background: linear-gradient(160deg, #2a1f15 0%, #1a1410 50%, #0f0c08 100%);
+    border: 2px solid var(--gold);
+    box-shadow:
+      0 20px 60px var(--shadow),
+      0 0 80px rgba(212,175,106,0.15),
+      inset 0 0 40px rgba(0,0,0,0.5);
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    opacity: 0;
+    animation: revealCard 1.2s cubic-bezier(0.7, 0, 0.3, 1) 0.3s forwards;
+    transform-style: preserve-3d;
+  }
+
+  @keyframes revealCard {
+    from { opacity: 0; transform: scale(0.85); filter: blur(10px); }
+    to   { opacity: 1; transform: scale(1);    filter: blur(0); }
+  }
+
+  .revealed-card::before {
+    content: '';
+    position: absolute;
+    inset: 8px;
+    border: 1px solid var(--gold);
+    border-radius: 4px;
+    pointer-events: none;
+  }
+
+  .card-number {
+    text-align: center;
+    font-family: 'Cormorant Unicase', serif;
+    font-size: 0.8rem;
+    letter-spacing: 0.4em;
+    color: var(--gold);
+    margin-bottom: 1rem;
+  }
+
+  .card-illustration {
+    flex: 1;
+    position: relative;
+    display: flex;
+    align-items: stretch;
+    justify-content: center;
+    min-height: 380px;
+  }
+
+  /* === 真實塔羅圖卡 + 聚光燈式 hover === */
+  .moon-card {
+    position: relative;
+    flex: 1;
+    border-radius: 4px;
+    overflow: hidden;
+    cursor: crosshair;
+    isolation: isolate;
+    background: #06050a;
+  }
+
+  /* 底圖：載入時顯示真實 Thoth Moon；圖檔不存在時退回手繪漸層 placeholder */
+  .moon-base,
+  .moon-spotlight {
+    position: absolute;
+    inset: 0;
+    background:
+      url('moon-thoth.jpg') center/cover no-repeat,
+      radial-gradient(circle at 50% 18%, rgba(232,200,121,0.55) 0%, rgba(212,175,106,0.22) 8%, transparent 17%),
+      radial-gradient(ellipse 14% 30% at 22% 52%, rgba(10,8,4,0.95) 0%, rgba(10,8,4,0.7) 50%, transparent 100%),
+      radial-gradient(ellipse 14% 30% at 78% 52%, rgba(10,8,4,0.95) 0%, rgba(10,8,4,0.7) 50%, transparent 100%),
+      radial-gradient(ellipse 35% 18% at 50% 90%, rgba(80,30,90,0.85) 0%, rgba(40,15,55,0.92) 50%, transparent 100%),
+      radial-gradient(circle 4px at 32% 28%, rgba(180,40,55,0.7), transparent 100%),
+      radial-gradient(circle 3px at 48% 32%, rgba(180,40,55,0.6), transparent 100%),
+      radial-gradient(circle 3px at 64% 27%, rgba(180,40,55,0.65), transparent 100%),
+      linear-gradient(180deg, #0e1024 0%, #1a0d28 35%, #2a1340 70%, #100618 100%);
+  }
+
+  .moon-base {
+    z-index: 1;
+    transition: filter 0.5s ease, transform 0.6s ease;
+  }
+  .moon-card.dimmed .moon-base {
+    filter: blur(7px) brightness(0.38) saturate(0.55);
+    transform: scale(1.02);
+  }
+
+  .moon-spotlight {
+    z-index: 2;
+    pointer-events: none;
+    opacity: 0;
+    clip-path: ellipse(0% 0% at 50% 50%);
+    transition:
+      clip-path 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.35s ease;
+  }
+  .moon-card.spotlit .moon-spotlight {
+    opacity: 1;
+  }
+
+  .spotlight-ring {
+    position: absolute;
+    box-sizing: border-box;
+    border: 1px solid rgba(232,200,121,0.55);
+    border-radius: 50%;
+    pointer-events: none;
+    opacity: 0;
+    z-index: 3;
+    box-shadow:
+      0 0 24px rgba(232,200,121,0.4),
+      inset 0 0 18px rgba(232,200,121,0.18);
+    transition:
+      opacity 0.35s ease,
+      left 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+      top 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+      width 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+      height 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .moon-card.spotlit .spotlight-ring {
+    opacity: 1;
+    animation: spotlightPulse 3.2s ease-in-out infinite;
+  }
+  @keyframes spotlightPulse {
+    0%, 100% {
+      box-shadow: 0 0 24px rgba(232,200,121,0.35), inset 0 0 18px rgba(232,200,121,0.15);
+    }
+    50% {
+      box-shadow: 0 0 42px rgba(232,200,121,0.65), inset 0 0 30px rgba(232,200,121,0.32);
+    }
+  }
+
+  .hotspots {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+  }
+  .hotspot {
+    position: absolute;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: transform 0.3s ease;
+  }
+  .hotspot::after {
+    content: '';
+    position: absolute;
+    top: 50%; left: 50%;
+    width: 7px; height: 7px;
+    margin: -3.5px 0 0 -3.5px;
+    border-radius: 50%;
+    background: var(--gold-bright);
+    box-shadow: 0 0 14px var(--gold-bright);
+    opacity: 0;
+    transition: opacity 0.4s ease;
+    pointer-events: none;
+  }
+  .hotspot.selected::after {
+    opacity: 0.85;
+    animation: selectedDot 2.4s ease-in-out infinite;
+  }
+  @keyframes selectedDot {
+    0%, 100% { transform: scale(1); opacity: 0.85; }
+    50% { transform: scale(1.4); opacity: 1; }
+  }
+
+  /* placeholder 提示：圖檔尚未放入時，標記在卡底中央 */
+  .moon-card-label {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    z-index: 5;
+    text-align: center;
+    padding: 0.6rem 0.8rem;
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: 0.65rem;
+    letter-spacing: 0.25em;
+    color: rgba(244,236,216,0.35);
+    background: linear-gradient(0deg, rgba(0,0,0,0.55), transparent);
+    pointer-events: none;
+  }
+  .moon-card.image-loaded .moon-card-label {
+    display: none;
+  }
+
+  .card-name {
+    text-align: center;
+    margin-top: 1rem;
+  }
+  .card-name-en {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: 1.3rem;
+    color: var(--gold-bright);
+    letter-spacing: 0.1em;
+  }
+  .card-name-zh {
+    font-family: 'Noto Serif TC', serif;
+    font-size: 0.95rem;
+    color: var(--ink-dim);
+    letter-spacing: 0.3em;
+    margin-top: 0.3rem;
+  }
+
+  .symbol-hint {
+    text-align: center;
+    color: var(--ink-faint);
+    font-style: italic;
+    font-size: 0.85rem;
+    max-width: 280px;
+    line-height: 1.6;
+  }
+  .symbol-counter {
+    color: var(--gold);
+    font-family: 'Cormorant Unicase', serif;
+    font-size: 0.75rem;
+    letter-spacing: 0.3em;
+  }
+
+  /* === 右側對話框 === */
+  .dialogue {
+    background: linear-gradient(180deg, rgba(28,24,20,0.6), rgba(10,10,13,0.4));
+    border: 1px solid rgba(212,175,106,0.3);
+    padding: 2.5rem;
+    min-height: 500px;
+    position: relative;
+  }
+  .dialogue::before {
+    content: '';
+    position: absolute;
+    inset: 8px;
+    border: 1px solid rgba(212,175,106,0.1);
+    pointer-events: none;
+  }
+
+  .dialogue-section {
+    margin-bottom: 2rem;
+    animation: fadeIn 0.6s ease;
+  }
+  .dialogue-section:last-child { margin-bottom: 0; }
+
+  .dialogue-section .label {
+    margin-bottom: 0.8rem;
+    display: block;
+  }
+  .dialogue-section h3 {
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 400;
+    font-style: italic;
+    font-size: 1.6rem;
+    color: var(--ink);
+    margin-bottom: 1rem;
+  }
+  .dialogue-section p {
+    font-family: 'Noto Serif TC', serif;
+    font-weight: 300;
+    color: var(--ink-dim);
+    line-height: 1.9;
+    font-size: 0.95rem;
+  }
+  .dialogue-section.symbol-info {
+    border-left: 1px solid var(--gold);
+    padding-left: 1.5rem;
+    margin-left: -0.5rem;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateX(20px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  .continue-btn {
+    margin-top: 2rem;
+    padding: 1rem 2.5rem;
+    border: 1px solid var(--gold);
+    color: var(--gold-bright);
+    font-family: 'Cormorant Unicase', serif;
+    font-size: 0.85rem;
+    letter-spacing: 0.4em;
+    background: transparent;
+    transition: all 0.4s ease;
+    width: 100%;
+  }
+  .continue-btn:hover:not(:disabled) {
+    background: var(--gold);
+    color: var(--bg);
+  }
+  .continue-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  /* === AI 結果頁 === */
+  #stage-final {
+    flex-direction: column;
+    padding: 5rem 2rem 4rem;
+    gap: 3rem;
+  }
+  .final-header {
+    text-align: center;
+    max-width: 700px;
+  }
+  .final-header h2 {
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 300;
+    font-size: 3rem;
+    line-height: 1.2;
+    margin: 1rem 0;
+  }
+  .final-header h2 em {
+    color: var(--gold-bright);
+  }
+  .final-header .summary {
+    color: var(--ink-dim);
+    font-size: 1rem;
+    line-height: 1.8;
+    margin-top: 1.5rem;
+    font-style: italic;
+  }
+
+  .final-content {
+    max-width: 800px;
+    width: 100%;
+    background: linear-gradient(180deg, rgba(28,24,20,0.5), rgba(10,10,13,0.3));
+    border: 1px solid rgba(212,175,106,0.25);
+    padding: 4rem 3.5rem;
+    position: relative;
+  }
+  .final-content::before {
+    content: '';
+    position: absolute;
+    inset: 12px;
+    border: 1px solid rgba(212,175,106,0.1);
+    pointer-events: none;
+  }
+
+  .reading-block {
+    margin-bottom: 2.5rem;
+  }
+  .reading-block:last-child { margin-bottom: 0; }
+  .reading-block h4 {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: 1.4rem;
+    color: var(--gold-bright);
+    margin-bottom: 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid rgba(212,175,106,0.2);
+  }
+  .reading-block p {
+    font-family: 'Noto Serif TC', serif;
+    color: var(--ink);
+    line-height: 2;
+    font-size: 1rem;
+  }
+
+  .final-actions {
+    display: flex;
+    gap: 1rem;
+    margin-top: 2rem;
+  }
+  .secondary-btn {
+    padding: 1rem 2.5rem;
+    border: 1px solid var(--gold);
+    color: var(--gold-bright);
+    font-family: 'Cormorant Unicase', serif;
+    font-size: 0.85rem;
+    letter-spacing: 0.3em;
+    background: transparent;
+    transition: all 0.4s ease;
+  }
+  .secondary-btn:hover {
+    background: var(--gold);
+    color: var(--bg);
+  }
+
+  /* === Loading 動畫 === */
+  .ai-loading {
+    text-align: center;
+    padding: 3rem 0;
+  }
+  .ai-loading .label {
+    margin-bottom: 1.5rem;
+  }
+  .loading-dots {
+    display: inline-flex;
+    gap: 8px;
+  }
+  .loading-dots span {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--gold);
+    animation: pulse 1.4s ease-in-out infinite;
+  }
+  .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes pulse {
+    0%, 100% { opacity: 0.3; transform: scale(1); }
+    50% { opacity: 1; transform: scale(1.3); }
+  }
+
+  /* === 麵包屑 === */
+  .breadcrumb {
+    position: fixed;
+    top: 1.5rem;
+    left: 50%;
+    transform: translateX(-50%);
+    display: none;
+    gap: 1.5rem;
+    align-items: center;
+    z-index: 90;
+    font-size: 0.7rem;
+    letter-spacing: 0.3em;
+    color: var(--ink-faint);
+    text-transform: uppercase;
+  }
+  .breadcrumb.visible { display: flex; }
+  .breadcrumb-item.active { color: var(--gold); }
+  .breadcrumb-sep { color: var(--ink-faint); opacity: 0.5; }
+
+  /* === 響應式 === */
+  @media (max-width: 900px) {
+    .plans-grid { grid-template-columns: 1fr; height: auto; }
+    .spreads-grid, .questions-grid { grid-template-columns: 1fr 1fr; }
+    .result-wrap { grid-template-columns: 1fr; }
+    .result-card-area { position: static; }
+    .brand-bar { padding: 1rem; }
+    .breadcrumb { display: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="brand-bar">
+  <div>
+    <div class="brand">LUMO TAROT</div>
+    <div class="brand-zh">幽 光 塔 羅</div>
+  </div>
+</div>
+
+<div class="breadcrumb" id="breadcrumb">
+  <span class="breadcrumb-item" data-step="plans">方案</span>
+  <span class="breadcrumb-sep">·</span>
+  <span class="breadcrumb-item" data-step="spreads">牌陣</span>
+  <span class="breadcrumb-sep">·</span>
+  <span class="breadcrumb-item" data-step="question">主題</span>
+  <span class="breadcrumb-sep">·</span>
+  <span class="breadcrumb-item" data-step="draw">抽牌</span>
+  <span class="breadcrumb-sep">·</span>
+  <span class="breadcrumb-item" data-step="result">解讀</span>
+</div>
+
+<!-- ============ STAGE 1: ONBOARDING ============ -->
+<section class="stage active" id="stage-onboarding">
+  <div class="onboarding-eyebrow label">— A Quiet Place To Listen —</div>
+  <h1 class="onboarding-title">
+    在牌與牌的<br>
+    縫隙裡，<span class="accent">聽見回聲</span>
+  </h1>
+  <p class="onboarding-sub">
+    塔羅不預言未來，它折射此刻。<br>
+    深呼吸，把今晚的問題交給隨機與直覺。
+  </p>
+  <button class="start-btn" onclick="goTo('plans')">開 始 占 卜</button>
+  <div class="ornament">✦ · ✦ · ✦</div>
+</section>
+
+<!-- ============ STAGE 2: 方案選擇 ============ -->
+<section class="stage" id="stage-plans">
+  <div class="plans-header">
+    <div class="label">— Choose Your Path —</div>
+    <h2>選擇 一條 路徑</h2>
+  </div>
+  <div class="plans-grid">
+    <div class="plan-card available" onclick="goTo('spreads')">
+      <div>
+        <div class="plan-num">METHOD · 01</div>
+        <div class="plan-icon">✦</div>
+        <h3 class="plan-title"><span class="it">Intuition</span> Tarot</h3>
+        <div class="plan-title-zh">直 覺 塔 羅</div>
+        <p class="plan-desc">"Let the symbols speak before the words do."</p>
+        <p class="plan-desc" style="font-style:normal; color:var(--ink-dim);">
+          以韋特體系為本，由你親手洗牌、抽牌，並標記牌面上吸引你目光的細節。系統將以你的視覺直覺為線索，組織解讀。
+        </p>
+      </div>
+      <div class="plan-meta">
+        <span>78 CARDS</span>
+        <span>·</span>
+        <span>SYMBOL-AWARE</span>
+      </div>
+    </div>
+
+    <div class="plan-card upcoming">
+      <div>
+        <div class="plan-num">METHOD · 02</div>
+        <div class="plan-icon">☾</div>
+        <h3 class="plan-title"><span class="it">Lunar</span> Reading</h3>
+        <div class="plan-title-zh">月 相 占 卜</div>
+        <p class="plan-desc">"Time-bound questions need a time-bound oracle."</p>
+        <p class="plan-desc" style="font-style:normal; color:var(--ink-dim);">
+          結合當下月相、星曆與塔羅，為時序敏感的議題（婚期、契約、搬遷）提供以節氣為單位的指引。
+        </p>
+      </div>
+      <div class="plan-meta">
+        <span>LUNAR + TAROT</span>
+        <span>·</span>
+        <span>SOON</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ STAGE 3: 牌陣選擇 ============ -->
+<section class="stage" id="stage-spreads">
+  <div class="spreads-header">
+    <div class="label">— Choose A Spread —</div>
+    <h2 style="font-family:'Cormorant Garamond';font-weight:300;font-size:2.3rem;margin-top:1rem;">
+      牌陣 · <em style="color:var(--gold-bright);">Spread</em>
+    </h2>
+  </div>
+  <div class="spreads-grid">
+    <div class="spread-card available" onclick="goTo('question')">
+      <div class="spread-visual">
+        <div class="spread-mini large"></div>
+      </div>
+      <div class="spread-name">The Pillar</div>
+      <div class="spread-name-zh">主體之幹</div>
+      <div class="spread-desc">一張牌。直入核心，給出當下最需要看見的訊息。</div>
+    </div>
+    <div class="spread-card disabled">
+      <div class="spread-visual">
+        <div class="spread-mini"></div>
+        <div class="spread-mini"></div>
+        <div class="spread-mini"></div>
+        <div class="spread-mini"></div>
+      </div>
+      <div class="spread-name">Stream of Time</div>
+      <div class="spread-name-zh">時 間 之 流</div>
+      <div class="spread-desc">四張牌。過去、現在、阻礙與走向。</div>
+    </div>
+    <div class="spread-card disabled">
+      <div class="spread-visual">
+        <div class="spread-mini" style="height:18px"></div>
+        <div class="spread-mini" style="height:22px"></div>
+        <div class="spread-mini" style="height:26px"></div>
+        <div class="spread-mini" style="height:30px"></div>
+        <div class="spread-mini" style="height:26px"></div>
+        <div class="spread-mini" style="height:22px"></div>
+      </div>
+      <div class="spread-name">The Formation</div>
+      <div class="spread-name-zh">塔 羅 陣 勢</div>
+      <div class="spread-desc">十二張牌。完整年運與多重維度的展開。</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ STAGE 4: 問題類別 ============ -->
+<section class="stage" id="stage-question">
+  <div class="question-header">
+    <div class="label">— What Calls You Tonight —</div>
+    <h2>今晚 想問 的 是 <em>什麼</em>？</h2>
+  </div>
+  <div class="questions-grid">
+    <div class="question-card" onclick="selectQuestion('愛情', 'Love')">
+      <span class="question-symbol">♡</span>
+      <div class="question-name">Love</div>
+      <div class="question-zh">愛 情</div>
+    </div>
+    <div class="question-card" onclick="selectQuestion('事業', 'Career')">
+      <span class="question-symbol">⚒</span>
+      <div class="question-name">Career</div>
+      <div class="question-zh">事 業</div>
+    </div>
+    <div class="question-card" onclick="selectQuestion('友情', 'Bonds')">
+      <span class="question-symbol">∞</span>
+      <div class="question-name">Bonds</div>
+      <div class="question-zh">友 情</div>
+    </div>
+    <div class="question-card" onclick="selectQuestion('財運', 'Wealth')">
+      <span class="question-symbol">◈</span>
+      <div class="question-name">Wealth</div>
+      <div class="question-zh">財 運</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ STAGE 5: 洗牌 ============ -->
+<section class="stage" id="stage-shuffle">
+  <div class="shuffle-text">
+    <div class="label">— Shuffling —</div>
+    <h2>讓 心 中 的 問題 落 入 牌 中</h2>
+    <p>七十八張牌正在重新排列。請閉眼三秒，默念你的問題。</p>
+  </div>
+  <div class="shuffle-stage shuffling" id="shuffleStage">
+    <div class="shuffle-card"></div>
+    <div class="shuffle-card"></div>
+    <div class="shuffle-card"></div>
+    <div class="shuffle-card"></div>
+    <div class="shuffle-card"></div>
+    <div class="shuffle-card"></div>
+    <div class="shuffle-card"></div>
+  </div>
+</section>
+
+<!-- ============ STAGE 6: 抽牌 ============ -->
+<section class="stage" id="stage-draw">
+  <div class="draw-instruction">
+    <div class="label">— Draw One —</div>
+    <h2>從 中 抽 出 一 張</h2>
+    <p>跟隨直覺。你的手會知道。</p>
+  </div>
+  <div class="deck-fan" id="deckFan"></div>
+</section>
+
+<!-- ============ STAGE 7: 翻牌 + 物件互動 ============ -->
+<section class="stage" id="stage-result">
+  <div class="result-wrap">
+    <div class="result-card-area">
+      <div class="revealed-card">
+        <div class="card-number">XVIII · THE MOON</div>
+        <div class="card-illustration">
+          <div class="moon-card" id="moonCard">
+            <div class="moon-base"></div>
+            <div class="moon-spotlight" id="moonSpotlight"></div>
+            <div class="spotlight-ring" id="spotlightRing"></div>
+
+            <div class="hotspots">
+              <div class="hotspot"
+                   data-symbol="moon"
+                   data-name="The Moon · 月"
+                   data-cx="50" data-cy="14" data-rx="14" data-ry="11"
+                   data-meaning="在托特體系裡，月不是溫柔的安撫者，而是無意識的試煉場。它讓你看見：你長期以為的「理性判斷」，其實是內在恐懼裝扮成的影子。當你選擇月，你正承認此刻面對的，與你的內在地形有關，不只是外在事件。"></div>
+
+              <div class="hotspot"
+                   data-symbol="anubis-left"
+                   data-name="Anubis · 左門守"
+                   data-cx="20" data-cy="48" data-rx="11" data-ry="20"
+                   data-meaning="Anubis 是門檻的守衛、亡者通往冥界的引路犬首神。左側的這位代表「你願意放下的那一邊」——舊的身分、舊的解釋、舊的我。它在問：你準備好讓哪一部分的自己留在這條路的這一端？"></div>
+
+              <div class="hotspot"
+                   data-symbol="anubis-right"
+                   data-name="Anubis · 右門守"
+                   data-cx="80" data-cy="48" data-rx="11" data-ry="20"
+                   data-meaning="右側的犬首守衛代表「你正在走向的那一邊」——尚未成形、未被命名的下一個自己。它不會替你決定，但它在告訴你：通過這道門需要付出代價，而你正在為此做準備。"></div>
+
+              <div class="hotspot"
+                   data-symbol="scarab"
+                   data-name="Khepri · 推日聖甲蟲"
+                   data-cx="50" data-cy="84" data-rx="14" data-ry="9"
+                   data-meaning="聖甲蟲在牌底推著太陽穿過冥府之水——這是生命最頑強的本能：在最深的黑夜裡，仍然推進。如果你被它吸引，你的潛意識在告訴你：我比我以為的更耐操，這段陰影終會被推到日出。"></div>
+            </div>
+
+            <div class="moon-card-label">moon-thoth.jpg · pending scan</div>
+          </div>
+        </div>
+        <div class="card-name">
+          <div class="card-name-en">The Moon</div>
+          <div class="card-name-zh">月 · Thoth</div>
+        </div>
+      </div>
+
+      <div class="symbol-hint" id="symbolHint">
+        將游標滑過牌面上的元素 ✦ 點擊最有感的 1–3 處
+      </div>
+      <div class="symbol-counter" id="symbolCounter">已 選 0 / 3</div>
+    </div>
+
+    <div class="dialogue">
+      <div class="dialogue-section" id="cardMeaningSection">
+        <span class="label">CARD MEANING · 牌 義</span>
+        <h3>月 · The threshold between worlds.</h3>
+        <p>托特體系的月不是溫柔的搖籃曲，而是夜行者的試煉場。當你抽到這張牌，你的議題已經不在「該怎麼選」，而在「該如何辨識——什麼是真的，什麼是恐懼投射的影子」。</p>
+        <p style="margin-top:1rem;">在<span style="color:var(--gold-bright);" id="questionContext">「愛情」</span>的脈絡下，月暗示有些訊息你還在自欺，或對方在不知不覺中向你投影了他們自己的陰影。你需要的不是更多分析，而是更靜的觀察。</p>
+      </div>
+
+      <div class="dialogue-section symbol-info" id="symbolInfoSection" style="display:none;">
+        <span class="label">SYMBOL · 物 件</span>
+        <h3 id="symbolName">—</h3>
+        <p id="symbolMeaning">—</p>
+      </div>
+
+      <div id="selectedList" style="display:none; margin-top: 2rem;">
+        <span class="label">YOUR FOCUS · 你 的 凝 視</span>
+        <ul id="selectedItems" style="list-style:none; margin-top:0.8rem; color:var(--ink-dim); font-style:italic; line-height:1.9;"></ul>
+      </div>
+
+      <button class="continue-btn" onclick="goToFinal()">完 成 · 召 喚 解 讀</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ STAGE 8: AI 解讀 ============ -->
+<section class="stage results-stage" id="stage-final">
+  <div class="final-header">
+    <div class="label">— Your Reading —</div>
+    <h2>致 你 的 <em>回 聲</em></h2>
+    <p class="summary" id="finalSummary">
+      你問了關於 <span style="color:var(--gold-bright);" id="finalQuestion">愛情</span> 的事，
+      牌面回應了你 <span style="color:var(--gold-bright);">月</span>，
+      你凝視了 <span id="finalSymbols" style="color:var(--gold-bright);">—</span>。
+    </p>
+  </div>
+
+  <div class="final-content" id="finalContent">
+    <div class="ai-loading" id="aiLoading">
+      <div class="label">CONSULTING THE THREADS</div>
+      <div class="loading-dots"><span></span><span></span><span></span></div>
+    </div>
+  </div>
+
+  <div class="final-actions" id="finalActions" style="display:none;">
+    <button class="secondary-btn" onclick="restart()">重 新 開 始</button>
+    <button class="secondary-btn" onclick="window.print()">保 存 此 次 解 讀</button>
+  </div>
+</section>
+
+<script>
+  const state = {
+    plan: null,
+    spread: null,
+    questionZh: null,
+    questionEn: null,
+    selectedSymbols: [],
+    cardName: 'The Moon',
+    cardNameZh: '月'
+  };
+
+  const stages = ['onboarding','plans','spreads','question','shuffle','draw','result','final'];
+
+  function goTo(stageName) {
+    document.querySelectorAll('.stage').forEach(s => s.classList.remove('active'));
+    setTimeout(() => {
+      const next = document.getElementById('stage-' + stageName);
+      next.classList.add('active');
+      window.scrollTo(0, 0);
+
+      // 麵包屑
+      const bc = document.getElementById('breadcrumb');
+      if (['plans','spreads','question','draw','result'].includes(stageName)) {
+        bc.classList.add('visible');
+        document.querySelectorAll('.breadcrumb-item').forEach(el => {
+          el.classList.toggle('active', el.dataset.step === stageName);
+        });
+      } else {
+        bc.classList.remove('visible');
+      }
+
+      // 階段特殊邏輯
+      if (stageName === 'shuffle') {
+        setTimeout(() => goTo('draw'), 2800);
+      }
+      if (stageName === 'draw') {
+        buildDeckFan();
+      }
+    }, 100);
+  }
+
+  function selectQuestion(zh, en) {
+    state.questionZh = zh;
+    state.questionEn = en;
+    document.getElementById('questionContext').textContent = `「${zh}」`;
+    document.getElementById('finalQuestion').textContent = zh;
+    goTo('shuffle');
+  }
+
+  // 建構牌陣扇形（每張牌都有 back / face 兩面，支援 3D 翻面）
+  function buildDeckFan() {
+    const fan = document.getElementById('deckFan');
+    fan.classList.remove('has-selection');
+    fan.innerHTML = '';
+    const cards = 21;
+    const arc = 80; // 度
+    for (let i = 0; i < cards; i++) {
+      const card = document.createElement('div');
+      card.className = 'draw-card';
+      const angle = -arc/2 + (arc/(cards-1)) * i;
+      card.style.setProperty('--rotate', `rotate(${angle}deg)`);
+      card.style.transform = `rotate(${angle}deg) translateY(0)`;
+      card.style.zIndex = i;
+      card.dataset.angle = angle;
+      card.innerHTML = `
+        <div class="draw-card-back"></div>
+        <div class="draw-card-face"></div>
+      `;
+      card.addEventListener('click', () => drawCard(i));
+      fan.appendChild(card);
+    }
+  }
+
+  // 多階段抽牌動畫：解旋 → 滑出至中央 → 翻面 → 落定 → 進入結果頁
+  function drawCard(index) {
+    const fan = document.getElementById('deckFan');
+    if (fan.classList.contains('has-selection')) return; // 鎖定，避免重複觸發
+    fan.classList.add('has-selection');
+
+    const card = document.querySelectorAll('.draw-card')[index];
+    card.classList.add('is-drawing');
+
+    // Phase 1 (0–900ms)：解除扇形旋轉，從牌堆滑出並上升到舞台中央，未翻面
+    requestAnimationFrame(() => {
+      card.style.transform = 'rotate(0deg) translateY(-220px) scale(1.15)';
+    });
+
+    // Phase 2 (900–2000ms)：放大並沿 Y 軸翻面，露出牌面
+    setTimeout(() => {
+      card.classList.add('flipping');
+      card.style.transform = 'rotate(0deg) translateY(-240px) scale(1.45) rotateY(180deg)';
+    }, 900);
+
+    // Phase 3 (2000–2400ms)：在中央停留供使用者看清楚
+    // Phase 4 (2400ms+)：進入結果頁
+    setTimeout(() => goTo('result'), 2400);
+  }
+
+  // === 物件 hover 與選擇（新版：聚光燈式 hover） ===
+  function initHotspots() {
+    const moonCard = document.getElementById('moonCard');
+    const spotlight = document.getElementById('moonSpotlight');
+    const ring = document.getElementById('spotlightRing');
+    if (!moonCard) return;
+
+    // 圖片載入成功就標記，隱藏 placeholder 文字
+    const probe = new Image();
+    probe.onload = () => moonCard.classList.add('image-loaded');
+    probe.src = 'moon-thoth.jpg';
+
+    document.querySelectorAll('.moon-card .hotspot').forEach(hot => {
+      const cx = +hot.dataset.cx;
+      const cy = +hot.dataset.cy;
+      const rx = +hot.dataset.rx;
+      const ry = +hot.dataset.ry;
+
+      // 設定點擊區的位置與大小（用 border-radius:50% 自動成橢圓）
+      hot.style.left   = (cx - rx) + '%';
+      hot.style.top    = (cy - ry) + '%';
+      hot.style.width  = (2 * rx) + '%';
+      hot.style.height = (2 * ry) + '%';
+
+      hot.addEventListener('mouseenter', () => {
+        moonCard.classList.add('spotlit', 'dimmed');
+        spotlight.style.clipPath = `ellipse(${rx}% ${ry}% at ${cx}% ${cy}%)`;
+        ring.style.left   = (cx - rx) + '%';
+        ring.style.top    = (cy - ry) + '%';
+        ring.style.width  = (2 * rx) + '%';
+        ring.style.height = (2 * ry) + '%';
+
+        document.getElementById('symbolInfoSection').style.display = 'block';
+        document.getElementById('symbolName').textContent = hot.dataset.name;
+        document.getElementById('symbolMeaning').textContent = hot.dataset.meaning;
+      });
+
+      hot.addEventListener('mouseleave', () => {
+        moonCard.classList.remove('spotlit', 'dimmed');
+      });
+
+      hot.addEventListener('click', () => {
+        const symbol = hot.dataset.symbol;
+        const name = hot.dataset.name;
+        const idx = state.selectedSymbols.findIndex(s => s.symbol === symbol);
+        if (idx >= 0) {
+          state.selectedSymbols.splice(idx, 1);
+          hot.classList.remove('selected');
+        } else if (state.selectedSymbols.length < 3) {
+          state.selectedSymbols.push({ symbol, name });
+          hot.classList.add('selected');
+        }
+        updateSymbolUI();
+      });
+    });
+  }
+  initHotspots();
+
+  function updateSymbolUI() {
+    const count = state.selectedSymbols.length;
+    document.getElementById('symbolCounter').textContent = `已 選 ${count} / 3`;
+    const list = document.getElementById('selectedList');
+    if (count > 0) {
+      list.style.display = 'block';
+      const ul = document.getElementById('selectedItems');
+      ul.innerHTML = state.selectedSymbols.map(s => `<li>✦ ${s.name}</li>`).join('');
+    } else {
+      list.style.display = 'none';
+    }
+  }
+
+  function goToFinal() {
+    // 更新 final 頁的選擇摘要
+    const symStr = state.selectedSymbols.length > 0
+      ? state.selectedSymbols.map(s => s.name.split('·')[1]?.trim() || s.name).join('、')
+      : '無特定物件（純牌義）';
+    document.getElementById('finalSymbols').textContent = symStr;
+
+    goTo('final');
+
+    // 模擬 AI 回應 ( 2 秒後 )
+    setTimeout(() => renderAIResult(), 2000);
+  }
+
+  function renderAIResult() {
+    const focusText = state.selectedSymbols.length > 0
+      ? state.selectedSymbols.map(s => `<strong style="color:var(--gold-bright); font-style:normal;">${s.name}</strong>`).join('、')
+      : '未特別標記物件';
+
+    const html = `
+      <div class="reading-block">
+        <h4>I. 牌面總覽 · The Card Speaks</h4>
+        <p>月（The Moon）落在你關於「${state.questionZh}」的提問上，這不是一張急著給答案的牌。它告訴你：你目前看到的訊息，有一部分被夜色染過——某些恐懼、某些舊傷的投影、某些別人的劇本，正混在你以為的「事實」裡。月不是要你停下，而是要你慢下來，先分辨哪些聲音是你的、哪些不是。</p>
+      </div>
+
+      <div class="reading-block">
+        <h4>II. 你的凝視 · Where Your Eyes Landed</h4>
+        <p>你選擇凝視 ${focusText}。在塔羅占卜中，被你「看見」的物件往往比牌本身更精準——因為那是潛意識替你挑出的訊息。</p>
+        ${state.selectedSymbols.length > 0 ? `
+        <p style="margin-top:1rem;">${interpretSymbolsFor(state.questionZh)}</p>
+        ` : `
+        <p style="margin-top:1rem;">你選擇不特別標記物件，這本身也是一種訊息——你目前需要的是「整體感受」，而不是分析。請相信你看完這張牌後第一個浮現的情緒，那就是答案的方向。</p>
+        `}
+      </div>
+
+      <div class="reading-block">
+        <h4>III. 給你的方向 · A Quiet Suggestion</h4>
+        <p>${suggestionFor(state.questionZh)}</p>
+      </div>
+
+      <div class="reading-block">
+        <h4>IV. 一個小提醒 · A Reminder</h4>
+        <p>托特月底下那隻聖甲蟲，無論夜有多深都還在推著太陽前進。月不會要你停止前進，它只要你接受：有些路段沒有月光，要靠手感走；要靠你信任「即使看不清楚，腳下也仍是路」。接下來兩週，當你想急著替一個曖昧的狀態下定義時，先讓它再多曖昧三天，第三天再回頭看，常會看見原本沒看見的東西。</p>
+      </div>
+    `;
+
+    const content = document.getElementById('finalContent');
+    content.innerHTML = html;
+    document.getElementById('finalActions').style.display = 'flex';
+  }
+
+  function interpretSymbolsFor(question) {
+    const symbols = state.selectedSymbols.map(s => s.symbol);
+    const interpretations = {
+      'moon': '你被月本身吸引——這意味著你目前的議題不在「外在事件」，而在「你怎麼解讀它」。試著把當下的故事先擱下，問自己：如果剝掉解釋只看事實，剩下什麼？',
+      'anubis-left': '左側的犬首守衛吸引你，代表你正在告別某個版本的自己。請不要急著否認那個舊的你，它把你帶到這裡是有功勞的。允許自己感謝它，再放手。',
+      'anubis-right': '右側的犬首守衛吸引你，代表你的目光已經在下一個自己身上。但走過這道門需要付出代價——通常是「先成為陌生人」的不安。如果你現在感到模糊，那是正常的。',
+      'scarab': '你看見了推著太陽的聖甲蟲——這是你內在最頑強的部分在說話。它在提醒你：你不是被困住，你是在「推進中」，只是現在的路段沒有光。請信任你的耐力。'
+    };
+    return symbols.map(s => interpretations[s]).filter(Boolean).join(' ');
+  }
+
+  function suggestionFor(question) {
+    const map = {
+      '愛情': '在愛情裡，月要你先停止「猜對方在想什麼」。猜測本身就是月的陷阱——你看見的不是對方，是你恐懼投射出去的影子。本週請只記錄「對方實際說了/做了什麼」，不要記錄「我覺得這代表什麼」。三天後回看，你會發現很多解釋是自己加的。',
+      '事業': '在事業上，月暗示有些訊息你已經接收到了，但還在說服自己不是那樣。可能是某個夥伴的反應、某個數據的方向、某個身體的警訊。本週請給自己一個下午，把「我其實知道但還沒承認」的事寫下來——光是寫下來，就會讓下一步浮現。',
+      '友情': '在關係上，月要你檢查：這份不安到底是對方造成的，還是你自己舊傷的回音？如果某段互動讓你過度反應，先別發訊息。等 24 小時，回頭看那個情緒最強的瞬間，常會發現它指向的是更早以前的某段關係。',
+      '財運': '在財務上，月警告你別在不確定的狀態下急著做大決定。如果你最近被一個「機會」或「恐懼」推著想動錢，請強制自己等兩週。月不喜歡夜行的衝動消費，也不喜歡恐慌性拋售——它只獎勵那些願意在霧中靜靜走的人。'
+    };
+    return map[question] || '月提示你慢下來辨識，不要急著下定義。';
+  }
+
+  function restart() {
+    state.plan = null;
+    state.spread = null;
+    state.questionZh = null;
+    state.selectedSymbols = [];
+    document.querySelectorAll('.hotspot.selected').forEach(el => el.classList.remove('selected'));
+    document.getElementById('moonCard')?.classList.remove('spotlit', 'dimmed');
+    updateSymbolUI();
+    document.getElementById('finalActions').style.display = 'none';
+    document.getElementById('finalContent').innerHTML = `
+      <div class="ai-loading">
+        <div class="label">CONSULTING THE THREADS</div>
+        <div class="loading-dots"><span></span><span></span><span></span></div>
+      </div>
+    `;
+    goTo('onboarding');
+  }
+</script>
+
+</body>
+</html>

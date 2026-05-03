@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(cp /Volumes/SSD/lumo_demo/lumo_demo.html /Volumes/SSD/lumo_demo/index.html)",
+      "Bash(touch /Volumes/SSD/lumo_demo/.nojekyll)"
+    ]
+  }
+}
